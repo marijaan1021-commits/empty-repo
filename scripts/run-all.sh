@@ -19,7 +19,7 @@ export ANDROID_AVD_HOME=/workspaces/android-avd
 # emulator and shows the launcher.
 APP_DIR=${APP_DIR:-/workspaces/mini_app}
 APK=${APP_APK:-$APP_DIR/build/app/outputs/flutter-apk/app-release.apk}
-PKG=${APP_PKG:-}
+PKG=${APP_PKG:-com.example.mini_app}
 APP_ACTIVITY=${APP_ACTIVITY:-.MainActivity}
 VIEW_PORT=8091
 CS=${CODESPACE_NAME:-$(env | grep '^CODESPACE_NAME=' | cut -d= -f2)}

@@ -25,7 +25,11 @@ export ANDROID_AVD_HOME=/workspaces/android-avd
 # install, launch and keep an app alive.
 APP_DIR=${APP_DIR:-/workspaces/mini_app}
 APK=${APP_APK:-$APP_DIR/build/app/outputs/flutter-apk/app-release.apk}
-PKG=${APP_PKG:-}
+PKG=${APP_PKG:-com.example.mini_app}
+# The activity to start, relative to the package. It was used but never
+# defined, and with `set -u` that made the supervisor die the moment it
+# tried to launch the app.
+APP_ACTIVITY=${APP_ACTIVITY:-.MainActivity}
 VIEW_PORT=8091
 ALT_PORT=9123
 LOG=/tmp/supervisor.log

@@ -3,10 +3,16 @@
 A **headless Android 14 emulator** running inside a GitHub Codespace, with a
 live view of its screen and working touch input.
 
-This repository is the **rig**, not an app: it is ready for whatever Android
-app you want to run. Drop a project into `app/` (or point the scripts at one
-that is already on the machine) and the stack installs it, launches it and
-keeps it alive.
+This repository is the **rig** plus one app that runs on it:
+
+- the **rig** — the emulator stack, the VS Code extension and the scripts,
+  ready for whatever Android app you want to run;
+- the **app** — [`app/`](app/), **CallNote**: attach a note to a contact and
+  get a reminder the moment that contact calls.
+
+The rig is app-agnostic. Drop a different project into `app/` (or point the
+scripts at one that is already on the machine) and the stack installs it,
+launches it and keeps it alive.
 
 ## Start here
 
@@ -41,12 +47,14 @@ bash /workspaces/emu.sh                    # installs, launches, keeps it alive
 |---|---|
 | [`START-HERE.md`](START-HERE.md) | **the procedure** — build from scratch, run it, verify it, the traps |
 | [`AGENTS.md`](AGENTS.md) | the full history: 34 sessions, every measurement, every dead end |
+| [`CALLNOTE.md`](CALLNOTE.md) | the app: what it does, how it is wired, how to test it |
 
 ## What is in here
 
 | Path | What |
 |---|---|
 | `scripts/` | every runtime script — `emu.sh` is the one command |
+| `app/` | the CallNote app (Flutter + Kotlin) |
 | `extension.js`, `media/`, `package.json` | the VS Code extension that renders the emulator in a tab |
 | `avd/testavd.config.ini` | the tuned AVD configuration |
 | `.vscode/`, `.devcontainer/` | auto-start on folder open / on container start |

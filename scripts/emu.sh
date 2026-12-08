@@ -29,7 +29,7 @@ export ANDROID_AVD_HOME=/workspaces/android-avd
 #   bash /workspaces/emu.sh
 APP_DIR=${APP_DIR:-/workspaces/mini_app}
 APK=${APP_APK:-$APP_DIR/build/app/outputs/flutter-apk/app-release.apk}
-PKG=${APP_PKG:-}
+PKG=${APP_PKG:-com.example.mini_app}
 # The launcher activity, relative to the package id.
 APP_ACTIVITY=${APP_ACTIVITY:-.MainActivity}
 ACT=$PKG$APP_ACTIVITY

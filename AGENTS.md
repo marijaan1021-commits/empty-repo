@@ -48,10 +48,13 @@ They wanted to:
    reloading windows, or toggling ports.
 4. As the test subject, a **minimal lightweight Flutter app**.
 
-> Update (2026-11-04, §35): the app that was used as the test subject —
-> CallNote — has been **removed from the repository**. What is left is the
-> rig: the emulator, the viewer, the watchdog and the build tools, ready for
-> whatever app comes next.
+> Update (2026-11-04, §35; revised 2026-12-08): the app that was used as the
+> test subject — CallNote — was removed from the repository on 2026-11-04, but
+> it has since been **restored** under `app/` (package id `com.example.mini_app`).
+> The repository therefore holds both: the **rig** (emulator, viewer, watchdog,
+> build tools) and the **app** it runs. The rig stays app-agnostic — the scripts
+> take `APP_DIR` / `APP_PKG` / `APP_APK` / `APP_ACTIVITY` from the environment
+> and default to the bundled CallNote. See `CALLNOTE.md` for the app itself.
 
 Initially they asked for the **EmbeDroid** VS Code extension to do this. It was installed,
 patched six times, and still abandoned (see §7). The working solution is a
