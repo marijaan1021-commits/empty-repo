@@ -26,10 +26,12 @@ export ANDROID_AVD_HOME=/workspaces/android-avd
 APP_DIR=${APP_DIR:-/workspaces/mini_app}
 APK=${APP_APK:-$APP_DIR/build/app/outputs/flutter-apk/app-release.apk}
 PKG=${APP_PKG:-com.example.mini_app}
-# The activity to start, relative to the package. It was used but never
-# defined, and with `set -u` that made the supervisor die the moment it
-# tried to launch the app.
-APP_ACTIVITY=${APP_ACTIVITY:-.MainActivity}
+# The activity to start. It is the part AFTER the package, and the separator
+# has to be the slash in "pkg/.MainActivity" - without it the component name
+# is invalid and `am start` throws "Bad component name".
+# It was also used but never defined, and with `set -u` that made the
+# supervisor die the moment it tried to launch the app.
+APP_ACTIVITY=${APP_ACTIVITY:-/.MainActivity}
 VIEW_PORT=8091
 ALT_PORT=9123
 LOG=/tmp/supervisor.log
@@ -108,8 +110,16 @@ start_app() {
   # Impeller off: it runs on SwiftShader (software Vulkan) and pins qemu at ~75%
   # CPU, which makes SystemUI/system_server ANR. Same extra flutter uses for
   # `flutter run --no-enable-impeller`.
-  timeout 60 $ADB shell am start -n "$PKG$APP_ACTIVITY" --ez enable-impeller false >/dev/null 2>&1
-  say "app launched"
+  # The output is kept: `am start` fails with "Bad component name" when the
+  # component is malformed, and that message is the only clue. The old code
+  # sent it to /dev/null and logged "app launched" either way, so a broken
+  # launch looked like a working one.
+  out=$(timeout 60 $ADB shell am start -n "$PKG$APP_ACTIVITY" --ez enable-impeller false 2>&1)
+  if printf '%s' "$out" | grep -qiE 'error|exception'; then
+    say "WARN: am start failed for $PKG$APP_ACTIVITY - $(printf '%s' "$out" | tr '\n' ' ' | cut -c1-160)"
+  else
+    say "app launched"
+  fi
 }
 tune_device() {
   # The emulator's radio has to be registered with an operator before it will
