@@ -48,9 +48,23 @@ bash /workspaces/emu.sh                    # installs, launches, keeps it alive
 | [`START-HERE.md`](START-HERE.md) | **the procedure** — build from scratch, run it, verify it, the traps |
 | [`AGENTS.md`](AGENTS.md) | the full history: 34 sessions, every measurement, every dead end |
 | [`CALLNOTE.md`](CALLNOTE.md) | the app: what it does, how it is wired, how to test it |
-| [`TASK_17.md`](TASK_17.md) | the browser `KeyboardEvent` feasibility report |
-| [`TASK_17_BASELINE.md`](TASK_17_BASELINE.md) | the preserved physical-keyboard baseline |
-| [`TASK_18.md`](TASK_18.md) | the **production integration** — real keys, real modifiers |
+
+## The Developer Keyboard Prototype — a separate project
+
+The **Developer Keyboard Prototype** (a native Kotlin Android IME,
+`com.devkeyboard.prototype`) used to live here, under `app/app/`. It is now
+its own repository, because it has **no dependency** on this rig or on
+CallNote — it is pure Kotlin + Gradle and needs only an Android SDK:
+
+> **https://github.com/marijaan1021-commits/keyboard**
+
+It answers one question: *can a standard Android IME make a browser's
+JavaScript `KeyboardEvent` indistinguishable from a physical PC keyboard?*
+**Yes** — see [`TASK_17.md`](TASK_17.md) (the proof) and [`TASK_18.md`](TASK_18.md)
+(the same mechanism moved onto the real keys).
+
+The TASK reports stay here as the history; the code, the tests and the build
+live in the keyboard repository.
 
 ## What is in here
 
