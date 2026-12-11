@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Input-method metadata.
+
+  The system requires an <input-method> element as the root of the file that
+  is referenced by the android.view.im meta-data of the IME service.
+  Every attribute is optional in principle; the ones that are set here simply
+  describe the method to the system:
+
+    android:isDefault="false"  this prototype is not offered as a default IME
+    android:supportsSwitchingToNextInputMethod="true"
+                                the user may switch away from it again
+    android:settingsActivity   not set - there is no settings screen yet
+
+  The subtype list is intentionally empty for now: subtypes describe the
+  input languages, and the prototype does not have a language concept yet.
+-->
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:isDefault="false"
+    android:supportsSwitchingToNextInputMethod="true" />

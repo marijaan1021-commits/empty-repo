@@ -3263,3 +3263,119 @@ The rig is done and verified (§34.5): `verify.sh` 8/8, the functional suite
 16/16, the public URL HTTP 200. The next piece of work is a new application —
 put it in `app/`, or set `APP_DIR` / `APP_PKG`, and read §3 Step 3 of
 `START-HERE.md`.
+
+---
+
+## 36. The Developer Keyboard Prototype — TASK 17 and TASK 18
+
+> **Note:** §36 is about the **keyboard IME**, not the emulator rig. The
+> rig itself is covered by §1–§35. `app/` is NOT the CallNote app of §30
+> — it is a separate, self-contained native-Kotlin Android IME.
+
+### 36.1 What this is
+
+`app/` is a **native Kotlin** Android IME (`com.devkeyboard.prototype`) plus a
+throwaway diagnostic app (`app/observer/`, `com.devkeyboard.observer`). It
+exists to answer one question:
+
+> *Can a standard Android IME make a browser's JavaScript `KeyboardEvent`
+> indistinguishable from a physical PC keyboard?*
+
+**Answer: yes** — see `TASK_17.md` (the proof) and `TASK_18.md` (the same
+mechanism moved onto the real production keys).
+
+### 36.2 The one mechanism that works
+
+```
+InputConnection.sendKeyEvent(KeyEvent(downTime, eventTime, action, keyCode,
+                                      0, metaState, deviceId, scanCode,
+                                      flags, SOURCE_KEYBOARD))
+```
+
+* `scanCode` → the DOM `KeyboardEvent.code`
+* `metaState` → the DOM `ctrlKey` / `shiftKey` / `altKey`
+* a down/up pair → the browser acts on the keydown, like a physical keyboard
+
+`commitText()` can **never** produce a keyboard event. It is not used for
+character keys in a browser.
+
+**The 10-argument constructor's argument order is the trap.** It is
+`(downTime, eventTime, action, code, repeat, metaState, deviceId, scancode,
+flags, source)`. TASK 17 put the modifier mask in the `flags` slot instead of
+`metaState` — which is why `ctrlKey` was always false. Java constructors do
+not expose their parameter names to Kotlin, so named arguments are impossible;
+`HardwareKeySender.newKeyEvent()` uses positional arguments in the right order
+and **asserts the result** so a future swap fails loudly.
+
+### 36.3 The scan codes are QWERTY, not alphabetical
+
+`A`=30 but `B`=48, `C`=46, `D`=32 … The table is in `ScanCodes.kt`.
+
+### 36.4 The commitText trade-off (measured, not guessed)
+
+A browser inserts the character **itself**, from the key event. A plain
+Android `EditText` does **not** — it needs `commitText()`. Sending both in a
+browser inserts the character **twice** (measured: `"ww"` instead of `"w"`).
+
+Resolution: the target is detected from `EditorInfo.packageName` (known browser
+packages plus a name test). Browser → key event only. Plain field → key event
+**+** `commitText`. Both verified.
+
+### 36.5 The modifier model
+
+A modifier **tap sends nothing** — it only arms the modifier and waits for a
+character. The next character carries it in its `metaState` and consumes it
+(sticky). A **held** modifier applies to every character until released.
+
+Three rules a physical keyboard has, found by the tests:
+
+1. a modifier tap sends no event;
+2. a sticky modifier is consumed by the character it modifies;
+3. a modifier never outlives its session (`onFinishInput` / `onStartInput` /
+   `onStartInputView` clear it) — without this a sticky Ctrl silently turned
+   every following character into a shortcut.
+
+Plus a safety net: a held modifier whose UP event is lost is released after
+5 s.
+
+### 36.6 Testing it
+
+```bash
+bash tools/task18-test.sh            # Firefox 161.0.1 - the browser of record
+bash tools/task18-test-chromium.sh    # Chromium WebView 113 - the second engine
+```
+
+The probe page (`tools/kbprobe.py`) posts every DOM property **and the value
+of the text field** back to the harness. The field value is what proves the
+character was inserted — and that it was inserted **once**.
+
+The harness reads the key positions from the app's own log
+(`KEYPOS <label> <x> <y>`), because the keyboard's rows move with the height
+of the page above them. **Hard-coded coordinates do not work** — that cost a
+whole session.
+
+`input motionevent DOWN/UP` does **not** work for a held key: each command
+starts a new pointer stream, so the UP never reaches the key. Use
+`input swipe x y x y <ms>` — a long swipe on the same point, which is what a
+real finger does.
+
+### 36.7 The release APK
+
+```bash
+cd app && source /workspaces/androidsdk-env.sh && ./gradlew --no-daemon :app:assembleRelease
+bash scripts/package-keyboard.sh
+```
+
+→ `devkeyboard-release.apk` (pure Kotlin → installs on every ABI), plus a
+timestamped `.apk`/`.zip` and `README-keyboard.txt`.
+
+**A fresh release APK needs `ime enable` before `ime set`**, otherwise
+`ime set` says *"Unknown input method … cannot be selected for user #0"*.
+The debug build is signed with a different key, so installing the release
+over it fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE` — uninstall first.
+A large install can reboot the emulator (`adb devices` shows `offline` for
+~200 s; wait for `sys.boot_completed=1`).
+
+The keystore is `/workspaces/.keystore/devkeyboard-release.jks` (RSA 4096,
+alias `devkeyboard`), and `app/key.properties` points at it. Both are
+gitignored.
