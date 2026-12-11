@@ -29,9 +29,11 @@ export ANDROID_AVD_HOME=/workspaces/android-avd
 #   bash /workspaces/emu.sh
 APP_DIR=${APP_DIR:-/workspaces/mini_app}
 APK=${APP_APK:-$APP_DIR/build/app/outputs/flutter-apk/app-release.apk}
-PKG=${APP_PKG:-}
-# The launcher activity, relative to the package id.
-APP_ACTIVITY=${APP_ACTIVITY:-.MainActivity}
+PKG=${APP_PKG:-com.example.mini_app}
+# The launcher activity. It is the part AFTER the package, and the separator
+# has to be the slash in "pkg/.MainActivity" - without it the component name
+# is invalid and `am start` throws "Bad component name".
+APP_ACTIVITY=${APP_ACTIVITY:-/.MainActivity}
 ACT=$PKG$APP_ACTIVITY
 PORT=8091
 ALT_PORT=9123

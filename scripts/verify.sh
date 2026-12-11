@@ -7,7 +7,7 @@ CS=${CODESPACE_NAME:-$(gh codespace list --json name -q '.[0].name' 2>/dev/null)
 CS=${CS:-zany-space-carnival-p79jxxwgj4wvfr95j}
 ADB=/workspaces/android-sdk/platform-tools/adb
 # The app under test, if there is one.
-PKG=${APP_PKG:-}
+PKG=${APP_PKG:-com.example.mini_app}
 
 echo "== emulator =="
 timeout 15 $ADB devices
