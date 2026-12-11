@@ -24,6 +24,28 @@
   printf 'export GITHUB_TOKEN=%s\n' "$GITHUB_TOKEN" >> ~/.bashrc
   printf 'export GITHUB_TOKEN=%s\n' "$GITHUB_TOKEN" >> ~/.profile
 
+  --------------------------------------------------------------------------
+  IMPORTANT — the Codespaces credential helper overrides yours!
+  --------------------------------------------------------------------------
+  /etc/gitconfig sets:
+
+      credential.helper = /.codespaces/bin/gitcredential_github.sh
+
+  That helper hands git the $GITHUB_TOKEN App token, which is scoped to the
+  ONE repo the Codespace was created from. It runs FIRST, so a token stored
+  in ~/.git-credentials is never used, and pushing to any other repo fails
+  with:
+
+      remote: Write access to repository not granted.
+
+  Fix it by RESETTING the helper list and putting "store" after it.
+  The empty value resets the list, so only "store" remains:
+
+      git config --global credential.helper ""
+      git config --global --add credential.helper store
+
+  (already applied in this repository as a repo-local setting)
+
 
 ================================================================================
   PART 2 — VERIFY THE TOKEN
@@ -31,11 +53,14 @@
 
   gh auth status
 
-  gh api /repos/marijaan1021-commits/keyboard \
-    --jq '.full_name + "  private=" + (.private|tostring)'
+  # check the repo with the STORED token (the App token in $GITHUB_TOKEN
+  # may not see a repo it was not created for):
+  TOK=$(sed -E 's#https://x-access-token:([^@]+)@.*#\1#' ~/.git-credentials)
+  curl -s -H "Authorization: Bearer $TOK" \
+    https://api.github.com/repos/marijaan1021-commits/keyboard \
+    | python3 -c "import sys,json;d=json.load(sys.stdin);print(d.get('full_name'), 'private=',d.get('private'))"
 
-  # expected:  marijaan1021-commits/keyboard  private=false
-  # if it says "Not Found", the token still cannot see that repo
+  # expected:  marijaan1021-commits/keyboard  private= True
 
 
 ================================================================================
