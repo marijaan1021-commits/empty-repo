@@ -1,0 +1,200 @@
+================================================================================
+  DEVELOPER KEYBOARD PROTOTYPE — SETUP COMMANDS
+  Copy-paste this whole file, or run the blocks one at a time.
+  Created: 2026-12-11
+================================================================================
+
+
+================================================================================
+  PART 1 — UPDATE THE GITHUB TOKEN  (do this FIRST)
+================================================================================
+
+  Replace <PASTE-YOUR-TOKEN-HERE> with your new token, then run:
+
+  export GITHUB_TOKEN=<PASTE-YOUR-TOKEN-HERE>
+
+  Make git use it too:
+
+  git config --global credential.helper store
+  printf 'https://x-access-token:%s@github.com\n' "$GITHUB_TOKEN" > ~/.git-credentials
+  chmod 600 ~/.git-credentials
+
+  OPTIONAL — make it survive a container restart (writes a secret to disk):
+
+  printf 'export GITHUB_TOKEN=%s\n' "$GITHUB_TOKEN" >> ~/.bashrc
+  printf 'export GITHUB_TOKEN=%s\n' "$GITHUB_TOKEN" >> ~/.profile
+
+
+================================================================================
+  PART 2 — VERIFY THE TOKEN
+================================================================================
+
+  gh auth status
+
+  gh api /repos/marijaan1021-commits/keyboard \
+    --jq '.full_name + "  private=" + (.private|tostring)'
+
+  # expected:  marijaan1021-commits/keyboard  private=false
+  # if it says "Not Found", the token still cannot see that repo
+
+
+================================================================================
+  PART 3 — PUSH THE KEYBOARD REPO
+================================================================================
+
+  cd /workspaces/devkeyboard
+
+  # make sure everything is committed first
+  git add -A
+  git -c user.email=dev@local -c user.name=dev commit -q -m "Developer Keyboard Prototype: IME, browser-verified key path" || true
+
+  # set the remote and push
+  git remote remove origin 2>/dev/null || true
+  git remote add origin https://github.com/marijaan1021-commits/keyboard.git
+  git push -u origin main
+
+  # verify
+  git log --oneline -3
+  git remote -v
+
+
+================================================================================
+  PART 4 — PUSH THE RIG REPO (already done, safe to re-run)
+================================================================================
+
+  cd /workspaces/empty-repo
+  git push origin main
+  git log --oneline -3
+
+
+================================================================================
+  PART 5 — VERIFY THE KEYBOARD STILL WORKS AFTER THE MOVE
+================================================================================
+
+  # the emulator must be up
+  bash /workspaces/emu.sh status
+
+  # install the release APK that was built from the new location
+  A=/workspaces/android-sdk/platform-tools/adb
+  $A uninstall com.devkeyboard.prototype            # release over debug fails
+  $A install /workspaces/devkeyboard/devkeyboard-release.apk
+  $A shell ime enable com.devkeyboard.prototype/.DeveloperKeyboardService
+  $A shell ime set   com.devkeyboard.prototype/.DeveloperKeyboardService
+  $A shell settings get secure default_input_method
+
+  # run the browser test matrix (Firefox - the browser of record)
+  mkdir -p /tmp/opencode/kbtest
+  cd /workspaces/devkeyboard
+  setsid nohup python3 tools/kbprobe.py 8765 > /tmp/opencode/kbtest/probe.log 2>&1 < /dev/null &
+  sleep 2
+  bash tools/task18-test.sh
+
+  # the second engine
+  bash tools/task18-test-chromium.sh
+
+  # ALWAYS restore the emulator's keyboard when you are done
+  $A shell ime set com.android.inputmethod.latin/.LatinIME
+
+
+================================================================================
+  PART 6 — REBUILD THE KEYBOARD FROM SCRATCH (optional)
+================================================================================
+
+  cd /workspaces/devkeyboard
+  source /workspaces/androidsdk-env.sh
+  ./gradlew --no-daemon :app:assembleRelease
+  bash package-keyboard.sh
+
+  # the APK lands at:
+  #   app/build/outputs/apk/release/app-release.apk
+  #   devkeyboard-release.apk
+  #   devkeyboard-release-<timestamp>.apk / .zip
+
+
+================================================================================
+  PART 7 — TROUBLESHOOTING
+================================================================================
+
+  # "Write access to repository not granted"
+  #   -> the token cannot push to that repo. Check PART 1 and PART 2.
+
+  # "Repository not found"
+  #   -> the repo name is wrong, or the token cannot see it.
+
+  # "Bad credentials" / "Invalid username or token"
+  #   -> the token expired or was pasted with quotes/spaces.
+  #      Re-export it WITHOUT quotes.
+
+  # gh says the token is fine but git still fails
+  #   -> the credential helper is stale. Force it:
+  git config --global credential.helper store
+  printf 'https://x-access-token:%s@github.com\n' "$GITHUB_TOKEN" > ~/.git-credentials
+  #   -> then clear any cached bad credential:
+  git credential reject <<'EOF'
+  protocol=https
+  host=github.com
+  EOF
+
+  # the emulator died (the container resets every ~30 min)
+  bash /workspaces/emu.sh start
+  bash /workspaces/emu.sh status
+
+  # a fresh release APK needs "ime enable" BEFORE "ime set"
+  A=/workspaces/android-sdk/platform-tools/adb
+  $A shell ime enable com.devkeyboard.prototype/.DeveloperKeyboardService
+  $A shell ime set   com.devkeyboard.prototype/.DeveloperKeyboardService
+
+  # installing the release over the debug build fails
+  #   -> INSTALL_FAILED_UPDATE_INCOMPATIBLE: the keys differ. Uninstall first:
+  $A uninstall com.devkeyboard.prototype
+  $A install /workspaces/devkeyboard/devkeyboard-release.apk
+
+  # a large install can reboot the emulator (adb shows "offline" for ~200 s)
+  #   -> wait for it:
+  for i in $(seq 1 40); do
+    st=$($A devices 2>/dev/null | grep emulator | awk '{print $2}')
+    bc=$($A shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+    echo "[$i] state=$st boot=$bc"
+    [ "$st" = "device" ] && [ "$bc" = "1" ] && echo READY && break
+    sleep 10
+  done
+
+  # the probe server died (/tmp is wiped by the container reset)
+  mkdir -p /tmp/opencode/kbtest
+  cd /workspaces/devkeyboard
+  setsid nohup python3 tools/kbprobe.py 8765 > /tmp/opencode/kbtest/probe.log 2>&1 < /dev/null &
+  sleep 2
+
+
+================================================================================
+  PART 8 — WHERE THINGS ARE
+================================================================================
+
+  RIG REPO  (emulator + CallNote)
+    /workspaces/empty-repo
+    https://github.com/marijaan1021-commits/empty-repo
+    the keyboard was removed from here on 2026-12-11
+
+  KEYBOARD REPO  (the IME)
+    /workspaces/devkeyboard
+    https://github.com/marijaan1021-commits/keyboard
+      app/          the IME          com.devkeyboard.prototype
+      observer/     the diagnostics com.devkeyboard.observer
+      tools/        the probe page + the browser harnesses
+      TASK_17.md    the feasibility proof
+      TASK_18.md    the production integration
+      PLAN.md       the remaining work, in phases
+
+  BACKUPS (outside git, survive container resets)
+    /workspaces/.keep/devkeyboard-release.apk
+
+  SECRETS (never commit)
+    /workspaces/.keystore/devkeyboard-release.jks   RSA 4096, alias devkeyboard
+    /workspaces/devkeyboard/key.properties         points at the keystore
+    (both are gitignored)
+
+  THE RELEASE APK
+    /workspaces/devkeyboard/devkeyboard-release.apk
+    sha256 0a75dc67f872383220f561b5c858068b2db5c4df72801620481edfa48a6bd39c
+
+================================================================================
